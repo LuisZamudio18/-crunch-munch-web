@@ -156,7 +156,7 @@ check('the database has no catalog function yet (404): nothing to do', r.code ==
 
 reply({ status: 200, body: JSON.stringify(CATALOG) });
 r = await run({ strict: false });
-check('the same catalog as the project: nothing to change', r.code === 0 && unchanged() && /already in the project/.test(r.out), r);
+check('the same catalog as the project: nothing to change', r.code === 0 && unchanged() && /Same catalog as the project/.test(r.out), r);
 
 // Trouble: the pull says so (exit 3) and the file is not touched
 reply({ status: 500, body: '{"message":"boom"}' });
@@ -193,7 +193,7 @@ reply({ status: 503, body: '{}' }, { status: 200, body: JSON.stringify(changed) 
 r = await run({ strict: false });
 let written = existsSync(file) ? readFileSync(file, 'utf8') : '';
 check('a server error that passes on the second try still gets the catalog', r.code === 0 && hits === 2 && written === catalogFileText(changed), { code: r.code, hits });
-check('...written with the new price, FAQ and bar', /"pricePerPerson": 80/.test(written) && /Pregunta cambiada/.test(written) && /"bar-nueva"/.test(written) && /Built from the published catalog \(25 bars\)/.test(r.out));
+check('...written with the new price, FAQ and bar', /"pricePerPerson": 80/.test(written) && /Pregunta cambiada/.test(written) && /"bar-nueva"/.test(written) && /Built from the code plus her \d+ published change\(s\) \(25 bars\)/.test(r.out), r.out);
 
 // The build guard (what `npm run build` runs first)
 reset();

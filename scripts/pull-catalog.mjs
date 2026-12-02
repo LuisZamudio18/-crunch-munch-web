@@ -16,8 +16,19 @@
  * --strict is for tests: a "normal" no-op exits with 2 instead of 0, so a test can tell it from a write.
  * Needs a Node with built-in type stripping (22.18+/24+).
  */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { validateCatalog } from '../src/lib/catalogValidate.ts';
+import { applyOverlay, overlayOf } from '../src/lib/catalogOverlay.ts';
+import { CATALOG_BASE } from '../src/data/catalog.base.ts';
 import { CATALOG_FILE, writeCatalogFile } from './lib/catalogFile.mjs';
+
+/** The catalog in the code when the owner's changes started being kept as an overlay: what an older full save is compared to. */
+const MIGRATION_BASE = JSON.parse(readFileSync(fileURLToPath(new URL('../src/data/catalog.migration-base.json', import.meta.url)), 'utf8'));
+/** The code's catalog, served by the site so the agenda's editor starts from it (public/catalogo-base.json). */
+const BASE_JSON = fileURLToPath(new URL('../public/catalogo-base.json', import.meta.url));
+/** Only an automatic build (or a test with --out) rewrites catalog.data.ts; on a computer the project keeps showing the code. */
+const AUTOMATIC = Boolean(process.env.VERCEL || process.env.CI);
 
 const args = process.argv.slice(2);
 const strict = args.includes('--strict');
@@ -73,20 +84,27 @@ async function fetchPublished() {
 }
 
 async function main() {
+  writeFileSync(BASE_JSON, JSON.stringify(CATALOG_BASE), 'utf8');
   if (!URL_BASE || !KEY) return normal('No database configured');
   const result = await fetchPublished();
   if (result.missing) return normal('The database has no published catalog function yet');
   if (result.error) return trouble(result.error);
-  const doc = result.doc;
-  if (doc === null || doc === undefined) return normal('Nothing has been published yet');
+  const published = result.doc;
+  if (published === null || published === undefined) return normal('Nothing has been published yet');
+  if (typeof published !== 'object' || !Array.isArray(published.services)) return trouble('the database answered with something that is not a catalog');
+  // Her changes on top of the code. An older save (a whole catalog, no overlay) is compared to the code as it was then.
+  const overlay = published.overlay ?? overlayOf(published, MIGRATION_BASE);
+  const doc = applyOverlay(CATALOG_BASE, overlay);
   const problems = validateCatalog(doc);
   if (problems.length) {
     console.log(`[catalog] The published catalog fails ${problems.length} check(s):`);
     for (const p of problems.slice(0, 20)) console.log(`  - ${p}`);
     return trouble('the published catalog is not valid, so it is not used');
   }
+  const changed = Object.keys(overlay.units).length + overlay.added.length + overlay.removed.length;
+  if (!AUTOMATIC && outIndex < 0) return normal(`Her published changes (${changed}) apply only in automatic builds; on this computer the site shows the code`);
   const wrote = writeCatalogFile(doc, out);
-  console.log(wrote ? `[catalog] Built from the published catalog (${doc.services.length} bars).` : '[catalog] The published catalog is the one already in the project.');
+  console.log(wrote ? `[catalog] Built from the code plus her ${changed} published change(s) (${doc.services.length} bars).` : '[catalog] Same catalog as the project.');
 }
 
 try {

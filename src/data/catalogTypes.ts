@@ -21,4 +21,19 @@ export interface CatalogDoc {
    * looks it up) → address of the picture. They win over the photos that come with the site.
    */
   toppingImages?: Record<string, string>;
+  /**
+   * Only in what the agenda saves: her changes on top of the catalog in the code (see src/lib/catalogOverlay.ts). The site is
+   * built from the code with these changes applied, so a change in the code still shows where she did not touch it.
+   */
+  overlay?: CatalogOverlay;
+}
+
+export interface CatalogOverlay {
+  v: 1;
+  /** Each piece she changed (bar.<id>.<field>, price.<id>, quote.<id>, img.<key>, rules.<key>, faq, notes); null = she removed it. */
+  units: Record<string, unknown>;
+  /** Bars she created, in her order. */
+  added: string[];
+  /** Bars of the code she took off the page. */
+  removed: string[];
 }
