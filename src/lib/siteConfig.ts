@@ -6,14 +6,14 @@
 
 export const SITE_URL = 'https://crunch-munch-web.vercel.app';
 export const SITE_NAME = 'Crunch & Munch';
-export const BRAND_FULL_NAME = 'Crunch & Munch Snack Bar';
+export const BRAND_FULL_NAME = 'Crunch & Munch Mobile Bars';
 
 export const CONTACT = {
   whatsappNumber: '529931100808',
   whatsappDisplay: '+52 993 110 0808',
   whatsappUrl: 'https://wa.me/529931100808',
-  instagramHandle: '@crunchandmunch_snackbar',
-  instagramUrl: 'https://www.instagram.com/crunchandmunch_snackbar',
+  instagramHandle: '@crunchmunch.bars',
+  instagramUrl: 'https://www.instagram.com/crunchmunch.bars',
 } as const;
 
 // Crunch & Munch is a mobile bar business (no public storefront) that travels

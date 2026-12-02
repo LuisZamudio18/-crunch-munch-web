@@ -92,7 +92,7 @@ const jsonLd = {
       '@id': `${SITE_URL}/#business`,
       name: SITE_NAME,
       legalName: BRAND_FULL_NAME,
-      alternateName: ['Crunch and Munch', 'Crunch & Munch Snack Bar', 'Crunch & Munch Luxury Mobile Bars'],
+      alternateName: ['Crunch and Munch', 'Crunch & Munch Snack Bar', 'Crunch & Munch Luxury Mobile Bars', 'Crunch Munch Bars'],
       description:
         'Empresa de mobile bars de lujo: barras móviles temáticas de café, bebidas, postres, botanas y brunch para bodas, eventos corporativos y celebraciones en Tabasco, México.',
       url: SITE_URL,

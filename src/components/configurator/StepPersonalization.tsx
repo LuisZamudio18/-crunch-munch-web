@@ -7,8 +7,6 @@ import PresentationPhoto from '@/components/catalog/PresentationPhoto';
 import PresentationPicker from '@/components/catalog/PresentationPicker';
 import type { PersonalizationData } from '@/types';
 
-const DECORACION_OPTIONS = ['Flores', 'Imágenes', 'Globos'];
-
 interface StepPersonalizationProps {
   personalization: PersonalizationData;
   selectedServices: string[];
@@ -30,7 +28,6 @@ export default function StepPersonalization({
   );
   const hasOtherPresentations = hasOtherBars || fixedBars.length > 0;
 
-  const selectedDecoracion = personalization.decoracion[0] ?? null;
   const selectedPresentacion = personalization.presentacion[0] ?? null;
 
   return (
@@ -43,28 +40,6 @@ export default function StepPersonalization({
       </div>
 
       <div className="space-y-6">
-
-        {/* Decoración — single select, aplica a todas las barras */}
-        <div>
-          <p className="text-xs uppercase tracking-widest text-gold-500 mb-1">Decoración</p>
-          <p className="text-xs text-coffee-400 mb-3">Elige una opción</p>
-          <div className="flex flex-wrap gap-2">
-            {DECORACION_OPTIONS.map((item) => (
-              <button
-                key={item}
-                onClick={() => update('decoracion', selectedDecoracion === item ? [] : [item])}
-                className={clsx(
-                  'px-4 py-2 rounded-full border text-sm transition-all duration-200',
-                  selectedDecoracion === item
-                    ? 'bg-coffee-700 border-coffee-700 text-cream-50'
-                    : 'border-coffee-300 text-coffee-600 hover:border-coffee-500'
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
 
         {/* Presentación — condicional por tipo de barra */}
         <div>

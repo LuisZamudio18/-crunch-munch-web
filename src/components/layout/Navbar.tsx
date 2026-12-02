@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Button from '@/components/ui/Button';
-import BrandName from '@/components/ui/BrandName';
+import Image from 'next/image';
 
 interface NavbarProps {
   onOpenConfigurator: () => void;
@@ -34,9 +34,9 @@ export default function Navbar({ onOpenConfigurator }: NavbarProps) {
       }`}
     >
       <div className="mx-5 md:mx-10 lg:mx-20"><div className="container-max py-4 flex items-center justify-between gap-6">
-        <a href="#" className="group flex flex-col items-start leading-none" aria-label="Crunch & Munch, inicio">
-          <BrandName className="font-bodoni text-[19px] sm:text-[22px] md:text-2xl tracking-[0.02em] whitespace-nowrap text-coffee-900 uppercase" />
-          <span className="hidden sm:block font-sans text-[13px] tracking-[0.3em] text-gold-500 uppercase mt-1">Luxury mobile bars</span>
+        <a href="#" className="group flex shrink-0 items-center leading-none" aria-label="Crunch & Munch Mobile Bars, inicio">
+          {/* The new logo (Dec 2026): CRUNCH & MUNCH with the star in the U, MOBILE BARS below */}
+          <Image src="/brand/logo-mobile-bars.png" alt="Crunch & Munch Mobile Bars" width={915} height={420} priority className="h-11 w-auto sm:h-[52px] md:h-14" />
         </a>
 
         <div className="hidden md:flex items-center gap-9">

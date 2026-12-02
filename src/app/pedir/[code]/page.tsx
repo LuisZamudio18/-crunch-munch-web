@@ -318,7 +318,7 @@ export default function OrderPage() {
           <span className="absolute left-4 top-4 z-10 rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur-sm">
             <BrandName className="brand-name--light" ampClassName="text-[#c7a86a]" />
           </span>
-          <a href={instagramUrl(session.instagram || '@crunchandmunch_snackbar')} target="_blank" rel="noopener noreferrer" aria-label="Instagram de Crunch & Munch" className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm">
+          <a href={instagramUrl(session.instagram || '@crunchmunch.bars')} target="_blank" rel="noopener noreferrer" aria-label="Instagram de Crunch & Munch" className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm">
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
               <circle cx="12" cy="12" r="4" />
@@ -500,7 +500,7 @@ export default function OrderPage() {
 
         <footer className="mt-10 px-5 text-center text-lg opacity-80">
           <BrandName className={dark ? 'brand-name--light' : ''} ampClassName="text-[#96773a]" />
-          <p className="mt-2 text-xs uppercase tracking-[0.3em] opacity-70">Snack Bar</p>
+          <p className="mt-2 text-xs uppercase tracking-[0.3em] opacity-70">Mobile Bars</p>
         </footer>
       </div>
     </main>

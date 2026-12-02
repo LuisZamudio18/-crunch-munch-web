@@ -11,7 +11,7 @@
  * 3. Paste that URL as a new string below.
  *
  * The post must be public. Order here is the order they're shown in — kept
- * newest-first, matching @crunchandmunch_snackbar's own profile grid order
+ * newest-first, matching @crunchmunch.bars's own profile (formerly @crunchandmunch_snackbar) grid order
  * as of 2026-09-04. There's no automatic sync: update this list by hand
  * (adding new posts at the top) whenever there's fresh content to feature.
  */

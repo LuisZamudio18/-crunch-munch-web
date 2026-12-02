@@ -52,7 +52,7 @@ export const CONTACT_CONTENT: PageContent = {
       paragraphs: [],
       list: [
         `WhatsApp: +52 993 110 0808 — para dudas rápidas o para enviar tu cotización armada.`,
-        `Instagram: @crunchandmunch_snackbar — para ver fotos de montajes reales y eventos anteriores.`,
+        `Instagram: @crunchmunch.bars — para ver fotos de montajes reales y eventos anteriores.`,
       ],
     },
     {
@@ -92,7 +92,7 @@ export const PRIVACY_CONTENT: PageContent = {
     {
       heading: 'Contacto sobre privacidad',
       paragraphs: [
-        'Si tienes dudas sobre el manejo de tu información, escríbenos por WhatsApp (+52 993 110 0808) o Instagram (@crunchandmunch_snackbar).',
+        'Si tienes dudas sobre el manejo de tu información, escríbenos por WhatsApp (+52 993 110 0808) o Instagram (@crunchmunch.bars).',
       ],
     },
     {
