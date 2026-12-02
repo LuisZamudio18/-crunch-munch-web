@@ -50,7 +50,12 @@ function stickerFor(bar: string): string {
   const b = bar.toLowerCase();
   if (/coffee|caf[eé]|latte|frapp/.test(b)) return '/stickers/06-taza-latte.webp';
   if (/drink|cantarit|mimosa|coctel|cocktail|mocktail|bebida/.test(b)) return '/stickers/02-cocktail-frutos-rojos.webp';
-  if (/maruchan|ramen|sopa|snack|botana|esquite|elote|tostiel|nacho|totopo|hamburgues|burger|hot ?dog|chilaquil|charcuter|papas|pizza|taco/.test(b)) return '/stickers/23-vaso-snacks.webp';
+  if (/maruchan|ramen|sopa/.test(b)) return '/stickers/25-sopa-instantanea.webp';
+  if (/hamburgues|burger/.test(b)) return '/stickers/26-hamburguesa.webp';
+  if (/hot ?dog/.test(b)) return '/stickers/27-hot-dog.webp';
+  if (/esquite|elote|tostiel/.test(b)) return '/stickers/28-esquites.webp';
+  if (/nacho|totopo/.test(b)) return '/stickers/24-totopos.webp';
+  if (/snack|botana|chilaquil|charcuter|papas|pizza|taco/.test(b)) return '/stickers/23-vaso-snacks.webp';
   if (/crep|hot ?cake|dona|helado|postre|dulce|cake|rolle|dessert/.test(b)) return '/stickers/08-pastel-frutos-rojos.webp';
   return '/stickers/20-barra.webp';
 }
