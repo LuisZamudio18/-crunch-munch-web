@@ -102,6 +102,8 @@ export default function OrderPage() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<Saved>({ name: '', phone: '', orders: [] });
   const [states, setStates] = useState<Record<string, OrderState>>({});
+  /** The order just placed: shown big over the page so the guest knows it went through and does not order twice. */
+  const [placed, setPlaced] = useState<{ number: number; bar: string; items: string; refill: boolean } | null>(null);
 
   // The menu and each bar's state; refreshed so the page opens by itself when she starts the service
   const loadSession = useCallback(async () => {
@@ -248,6 +250,12 @@ export default function OrderPage() {
   const digits = phone.replace(/\D/g, '');
   const ready = lines.length > 0 && name.trim().length > 0 && digits.length >= 10;
   const orderedHere = bar ? saved.orders.filter((o) => o.bar === bar.id).length : 0;
+  /** This guest's order on this bar that is still on its way (the newest), to show it on the button instead of an empty menu. */
+  const pendingHere = bar ? Object.values(states).filter((o) => o.bar_id === bar.id && ACTIVE.includes(o.status)).sort((a, b) => b.number - a.number)[0] : undefined;
+  const showMyOrders = () => {
+    setPlaced(null);
+    requestAnimationFrame(() => document.getElementById('tus-pedidos')?.scrollIntoView({ block: 'start' }));
+  };
 
   async function submit() {
     if (!bar || !ready || busy) return;
@@ -263,7 +271,10 @@ export default function OrderPage() {
       setPicks({});
       setNote('');
       setShowNote(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Close the phone's keyboard and say clearly that the order arrived
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      setPlaced({ number: order.number, bar: bar.name, items: lines.map((l) => l.name).join(', '), refill: order.is_refill && bar.refill });
+      if (navigator.vibrate) navigator.vibrate(60);
     } catch (e) {
       setError(errorText(e));
       void loadSession();
@@ -382,7 +393,7 @@ export default function OrderPage() {
 
         {/* This guest's orders in progress */}
         {active.length > 0 && (
-          <section className="mt-6 space-y-3 px-5" aria-live="polite" aria-label="Tus pedidos">
+          <section id="tus-pedidos" className="mt-6 scroll-mt-4 space-y-3 px-5" aria-live="polite" aria-label="Tus pedidos">
             {active.map(([id, o]) => {
               const isReady = o.status === 'listo';
               const orderBar = barById(o.bar_id);
@@ -491,10 +502,17 @@ export default function OrderPage() {
 
             <div className="fixed inset-x-0 bottom-0 z-10 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4" style={{ transform: 'translate3d(0,0,0)', willChange: 'transform', background: `linear-gradient(to top, ${theme.bg} 72%, transparent)` }}>
               <div className="mx-auto max-w-md">
+                {lines.length === 0 && pendingHere ? (
+                  <button type="button" onClick={showMyOrders} className="min-h-[64px] w-full rounded-[var(--rb)] px-6 py-2 text-lg font-semibold shadow-lg" style={{ background: theme.accent, color: theme.accentInk }}>
+                    {pendingHere.status === 'listo' ? `¡Tu pedido #${pendingHere.number} está listo!` : `✓ Ya pediste · Pedido #${pendingHere.number}`}
+                    <span className="block truncate text-sm font-normal opacity-90">Toca para verlo · o elige algo más</span>
+                  </button>
+                ) : (
                 <button type="submit" disabled={!ready || busy} className="min-h-[64px] w-full rounded-[var(--rb)] px-6 py-2 text-lg font-semibold shadow-lg transition-opacity disabled:opacity-45" style={{ background: theme.accent, color: theme.accentInk }}>
                   {busy ? 'Enviando…' : lines.length === 0 ? 'Elige algo del menú' : !name.trim() || digits.length < 10 ? 'Falta tu nombre y teléfono' : `Pedir ${lines.length > 1 ? `(${lines.length})` : ''}`}
                   {lines.length > 0 && !busy && <span className="block truncate text-sm font-normal opacity-90">{summary}</span>}
                 </button>
+                )}
               </div>
             </div>
           </form>
@@ -522,6 +540,25 @@ export default function OrderPage() {
             Cotiza tu evento ✨
           </a>
         </section>
+
+        {/* Right after ordering: a clear "we got it" over the page */}
+        {placed && (
+          <div className="fixed inset-0 z-50 grid place-items-center px-5" role="dialog" aria-modal="true" aria-labelledby="pedido-recibido" style={{ background: `${theme.ink}73`, backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)' }} onClick={showMyOrders}>
+            <style>{`@keyframes cm-pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}@keyframes cm-rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}.cm-pop{animation:cm-pop .5s cubic-bezier(.2,.9,.3,1.2) both .1s}.cm-rise{animation:cm-rise .35s cubic-bezier(.2,.8,.2,1) both}@media (prefers-reduced-motion:reduce){.cm-pop,.cm-rise{animation:none}}`}</style>
+            <div className="cm-rise w-full max-w-sm rounded-[var(--r)] px-6 pb-6 pt-8 text-center shadow-2xl" style={{ background: theme.bg, color: theme.ink }} onClick={(e) => e.stopPropagation()}>
+              <span className="cm-pop mx-auto grid h-20 w-20 place-items-center rounded-full text-4xl font-bold" style={{ background: theme.accent, color: theme.accentInk }} aria-hidden="true">✓</span>
+              <p id="pedido-recibido" className="mt-5 text-4xl leading-tight" style={titleStyle}>¡Pedido recibido!</p>
+              <p className="mt-3 text-sm font-semibold uppercase tracking-[0.2em] opacity-70">Tu número</p>
+              <p className="text-6xl leading-none" style={headingStyle}>#{placed.number}</p>
+              <p className="mt-4 text-xl font-semibold">{placed.items}</p>
+              <p className="mt-3 text-lg opacity-85">Ya está en {placed.bar}. Te avisamos aquí y por WhatsApp cuando esté listo. <strong>No necesitas pedir otra vez.</strong></p>
+              {placed.refill && <p className="mt-3 rounded-[calc(var(--r)*0.7)] px-4 py-3 text-lg font-medium" style={{ background: theme.card }}>🥤 Recuerda traer tu vaso para rellenarlo.</p>}
+              <button type="button" autoFocus onClick={showMyOrders} className="mt-6 min-h-[56px] w-full rounded-[var(--rb)] px-6 text-lg font-semibold" style={{ background: theme.accent, color: theme.accentInk }}>
+                Ver mi pedido
+              </button>
+            </div>
+          </div>
+        )}
 
         <footer className="mt-10 px-5 text-center text-lg opacity-80">
           <BrandName className={dark ? 'brand-name--light' : ''} ampClassName="text-[#96773a]" />
