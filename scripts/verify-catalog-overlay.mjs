@@ -53,8 +53,8 @@ check('the pieces of one bar are found (to offer going back to the code)', sameJ
 check('going back to the code for a piece', (() => { const o = clone(ov); delete o.units['price.coffee-bar']; return applyOverlay(code, o).pricing.services['coffee-bar'].tiers[0].pricePerPerson === 90; })());
 
 // An older save (a whole catalog, no overlay) compared to the code as it was when this started
-// (in this test the code is still the snapshot, so an older save must give the same changes as a new one)
-const legacy = overlayOf(hers, MIGRATION);
+// (her same edits made on the snapshot must give the same changes, even after the code moved on from it)
+const legacy = overlayOf(applyOverlay(MIGRATION, ov), MIGRATION);
 check('an older whole save becomes the same changes', sameJson(legacy, ov));
 check('a photo she removed is removed', (() => { const b2 = clone(base); b2.services[0].image = '/x.jpg'; const h2 = clone(b2); delete h2.services[0].image; const o = overlayOf(h2, b2); return o.units[`bar.${b2.services[0].id}.image`] === null && applyOverlay(b2, o).services[0].image === undefined; })());
 check('the overlay never carries an overlay', applyOverlay(base, { ...ov }).overlay === undefined);

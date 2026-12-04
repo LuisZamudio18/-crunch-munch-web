@@ -276,42 +276,61 @@ export default function OrderPage() {
   const label = 'mb-2 block text-sm font-semibold uppercase tracking-widest opacity-70';
   const summary = lines.map((l) => l.name).join(', ');
 
-  /** One menu item: the product picture floating over its card, like on the website. */
+  /** Names under the pictures use the invitation's letters, except handwriting, which is hard to read that small. */
+  const nameStyle: CSSProperties = theme.font === 'script' ? { fontFamily: font.body, fontWeight: 600 } : { ...headingStyle, fontWeight: 500 };
+
+  /** One menu item: a tile with the product picture big on top and its name under it, like a café menu. */
   const item = (sectionId: string, title: string, multi: boolean, itemName: string, selectable: boolean, own?: string) => {
     const on = chosen(sectionId).includes(itemName);
     const img = own && own.startsWith('data:image/') ? own : toppingImage(itemName, title);
     return (
-      <label key={itemName} className={`relative flex min-h-[84px] items-center gap-4 rounded-[var(--r)] py-3 pl-3 pr-4 transition-transform ${selectable ? 'cursor-pointer active:scale-[0.98]' : 'opacity-80'}`} style={on ? { background: theme.accent, color: theme.accentInk } : { background: theme.card }}>
+      <label
+        key={itemName}
+        className={`relative flex flex-col items-center rounded-[var(--r)] px-3 pb-4 pt-3 text-center transition-[transform,box-shadow] duration-200 ${selectable ? 'cursor-pointer active:scale-[0.97]' : 'opacity-80'}`}
+        style={{
+          background: theme.card,
+          boxShadow: on ? `0 0 0 2.5px ${theme.accent}, 0 16px 30px -16px ${theme.accent}` : `0 1px 0 ${theme.ink}0f, 0 12px 26px -20px ${theme.ink}80`,
+        }}
+      >
         {selectable && <input type={multi ? 'checkbox' : 'radio'} name={sectionId} className="peer sr-only" checked={on} onChange={() => toggle(sectionId, multi, itemName)} />}
-        <span className="relative grid h-[72px] w-[72px] shrink-0 place-items-center" aria-hidden="true">
+        <span className="relative block aspect-square w-full" aria-hidden="true">
+          {/* a soft glow in the event's color, like light on a counter */}
+          <span className="absolute inset-[12%] rounded-full" style={{ background: `radial-gradient(circle, ${theme.accent}${on ? '38' : '24'} 0%, ${theme.accent}00 70%)` }} />
           {img ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={img} alt="" loading="lazy" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(0,0,0,0.28)]" />
+            <img src={img} alt="" loading="lazy" className="absolute inset-0 m-auto h-[92%] w-[92%] object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.25)] transition-transform duration-300" style={on ? { transform: 'translateY(-4px) scale(1.05)' } : undefined} />
           ) : (
-            <span className="grid h-14 w-14 place-items-center rounded-full text-2xl font-semibold" style={{ background: on ? `${theme.accentInk}22` : `${theme.accent}26`, color: on ? theme.accentInk : theme.accent, ...headingStyle }}>
+            <span className="absolute inset-0 m-auto grid h-[62%] w-[62%] place-items-center rounded-full text-5xl" style={{ background: `${theme.accent}22`, color: accent2, ...headingStyle }}>
               {itemName.trim().charAt(0).toUpperCase()}
             </span>
           )}
         </span>
-        <span className="flex-1 text-xl font-semibold leading-snug">{itemName}</span>
+        <span className="mt-1 text-[1.2rem] leading-tight [text-wrap:balance]" style={{ ...nameStyle, color: on ? accent2 : theme.ink }}>
+          {itemName}
+        </span>
         {selectable && (
-          <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center border-2 text-base ${multi ? 'rounded-lg' : 'rounded-full'}`} style={{ borderColor: on ? theme.accentInk : `${theme.ink}55` }}>
+          <span
+            aria-hidden="true"
+            className={`absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center border-2 text-base font-bold transition-colors ${multi ? 'rounded-lg' : 'rounded-full'}`}
+            style={on ? { background: theme.accent, borderColor: theme.accent, color: theme.accentInk } : { background: `${theme.bg}cc`, borderColor: `${theme.ink}40` }}
+          >
             {on ? '✓' : ''}
           </span>
         )}
-        {selectable && <span className="pointer-events-none absolute inset-0 rounded-[var(--r)] peer-focus-visible:ring-4 peer-focus-visible:ring-current" aria-hidden="true" />}
+        {selectable && <span className="pointer-events-none absolute -inset-1 rounded-[calc(var(--r)+4px)] border-2 border-dashed opacity-0 peer-focus-visible:opacity-100" style={{ borderColor: theme.accent }} aria-hidden="true" />}
       </label>
     );
   };
 
   const menu = (selectable: boolean) =>
     bar?.menu.map((section) => (
-      <fieldset key={section.id} className="space-y-3">
-        <legend className="mb-1 text-2xl leading-tight" style={titleStyle}>
-          {section.title}
+      <fieldset key={section.id}>
+        <legend className="mb-1 flex w-full items-center gap-3 text-[1.7rem] leading-tight" style={titleStyle}>
+          <span>{section.title}</span>
+          <span aria-hidden="true" className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${accent2}66, ${accent2}00)` }} />
         </legend>
-        {selectable && section.multi && <p className="-mt-1 text-base opacity-70">Puedes elegir varios</p>}
-        <div className="grid gap-3">{section.items.map((it) => item(section.id, section.title, section.multi, it.name, selectable, it.image))}</div>
+        {selectable && <p className="mb-4 text-base opacity-70">{section.multi ? 'Puedes elegir varios' : 'Elige uno'}</p>}
+        <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${selectable ? '' : 'mt-3'}`}>{section.items.map((it) => item(section.id, section.title, section.multi, it.name, selectable, it.image))}</div>
       </fieldset>
     ));
 

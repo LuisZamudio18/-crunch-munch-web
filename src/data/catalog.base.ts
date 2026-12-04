@@ -67,7 +67,7 @@ export const CATALOG_BASE: CatalogDoc = {
         "Cold brew",
         "Ice moka",
         "Taro latte",
-        "Matcha latte"
+        "Iced matcha latte"
        ]
       }
      ]
