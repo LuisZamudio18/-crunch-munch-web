@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { useParams } from 'next/navigation';
 import BrandName from '@/components/ui/BrandName';
 import { toppingImage } from '@/lib/toppingImage';
+import { barMakers, barPace, formatWait, readyAt, waitMinutes } from '@/lib/orderWait';
 import { SITE_URL } from '@/lib/siteConfig';
 import { errorText, fetchBarStates, fetchOrder, fetchSession, ordersConfigured, pingOwner, placeOrder, type FontKey, type OrderState, type OrderTheme, type PublicBar, type PublicSession } from '@/lib/orderApi';
 
@@ -103,7 +104,7 @@ export default function OrderPage() {
   const [saved, setSaved] = useState<Saved>({ name: '', phone: '', orders: [] });
   const [states, setStates] = useState<Record<string, OrderState>>({});
   /** The order just placed: shown big over the page so the guest knows it went through and does not order twice. */
-  const [placed, setPlaced] = useState<{ number: number; bar: string; items: string; refill: boolean } | null>(null);
+  const [placed, setPlaced] = useState<{ id: string; barId: string; number: number; bar: string; items: string; refill: boolean; ahead: number | null } | null>(null);
 
   // The menu and each bar's state; refreshed so the page opens by itself when she starts the service
   const loadSession = useCallback(async () => {
@@ -129,9 +130,17 @@ export default function OrderPage() {
         }
         const changed = cur.bars.some((b) => {
           const s = states.find((x) => x.id === b.id);
-          return s?.status !== b.status || (s?.full ?? null) !== (b.full ?? null);
+          return s?.status !== b.status || (s?.full ?? null) !== (b.full ?? null) || (s?.queue !== undefined && s.queue !== b.queue) || (s?.pace !== undefined && s.pace !== b.pace) || (s?.makers !== undefined && s.makers !== b.makers);
         });
-        return changed ? { ...cur, bars: cur.bars.map((b) => { const s = states.find((x) => x.id === b.id); return { ...b, status: s?.status ?? b.status, full: s?.full ?? null }; }) } : cur;
+        return changed
+          ? {
+              ...cur,
+              bars: cur.bars.map((b) => {
+                const s = states.find((x) => x.id === b.id);
+                return { ...b, status: s?.status ?? b.status, full: s?.full ?? null, queue: s?.queue !== undefined ? s.queue : b.queue, pace: s?.pace !== undefined ? s.pace : b.pace, makers: s?.makers !== undefined ? s.makers : b.makers };
+              }),
+            }
+          : cur;
       });
     } catch {
       // The light call is not available (older database): ask for the whole menu instead, so the page still opens by itself
@@ -250,6 +259,8 @@ export default function OrderPage() {
   const digits = phone.replace(/\D/g, '');
   const ready = lines.length > 0 && name.trim().length > 0 && digits.length >= 10;
   const orderedHere = bar ? saved.orders.filter((o) => o.bar === bar.id).length : 0;
+  /** About how many minutes with `ahead` orders before, in that bar. */
+  const waitIn = (b: PublicBar | undefined, ahead: number) => (b ? waitMinutes(ahead, barPace(b), barMakers(b)) : waitMinutes(ahead, 5));
   /** This guest's order on this bar that is still on its way (the newest), to show it on the button instead of an empty menu. */
   const pendingHere = bar ? Object.values(states).filter((o) => o.bar_id === bar.id && ACTIVE.includes(o.status)).sort((a, b) => b.number - a.number)[0] : undefined;
   const showMyOrders = () => {
@@ -273,7 +284,7 @@ export default function OrderPage() {
       setShowNote(false);
       // Close the phone's keyboard and say clearly that the order arrived
       (document.activeElement as HTMLElement | null)?.blur?.();
-      setPlaced({ number: order.number, bar: bar.name, items: lines.map((l) => l.name).join(', '), refill: order.is_refill && bar.refill });
+      setPlaced({ id: order.id, barId: bar.id, number: order.number, bar: bar.name, items: lines.map((l) => l.name).join(', '), refill: order.is_refill && bar.refill, ahead: typeof bar.queue === 'number' ? bar.queue : null });
       if (navigator.vibrate) navigator.vibrate(60);
     } catch (e) {
       setError(errorText(e));
@@ -411,7 +422,26 @@ export default function OrderPage() {
                   ) : (
                     <>
                       <p className="mt-2 text-3xl leading-tight" style={headingStyle}>{o.status === 'preparando' ? 'Lo estamos preparando' : 'Recibimos tu pedido'}</p>
-                      <p className="mt-2 text-lg opacity-85">{o.ahead > 0 ? `Hay ${o.ahead} pedido${o.ahead === 1 ? '' : 's'} antes que el tuyo.` : 'Eres el siguiente.'} Te avisamos aquí y por WhatsApp.</p>
+                      {(() => {
+                        const pace = orderBar ? barPace(orderBar) : 5;
+                        const min = o.status === 'preparando' ? pace : waitIn(orderBar, o.ahead);
+                        return (
+                          <div className="mt-4 flex items-center gap-4 rounded-[calc(var(--r)*0.7)] px-4 py-3" style={{ background: theme.bg }}>
+                            <svg viewBox="0 0 24 24" className="h-9 w-9 shrink-0" fill="none" stroke={theme.accent} strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                              <circle cx="12" cy="13" r="8" />
+                              <path d="M12 9v4l2.5 2.5M9.5 2.5h5" />
+                            </svg>
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold uppercase tracking-[0.15em] opacity-70">{o.status === 'preparando' ? 'Ya casi' : 'Espera aproximada'}</p>
+                              <p className="text-3xl leading-tight" style={headingStyle}>
+                                ~{formatWait(min)}
+                              </p>
+                              <p className="text-base opacity-80">Listo como a las {readyAt(min)}</p>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                      <p className="mt-3 text-lg opacity-85">{o.status === 'preparando' ? '' : o.ahead > 0 ? `Hay ${o.ahead} pedido${o.ahead === 1 ? '' : 's'} antes que el tuyo. ` : 'Eres el siguiente. '}Te avisamos aquí y por WhatsApp.</p>
                     </>
                   )}
                   <p className="mt-3 text-xl font-semibold">{o.items.map((i) => i.name).join(', ')}</p>
@@ -472,6 +502,25 @@ export default function OrderPage() {
             }}
           >
             {bar.refill && orderedHere > 0 && <p className="rounded-[calc(var(--r)*0.7)] px-5 py-4 text-lg font-medium" style={{ background: theme.card }}>🥤 Como ya pediste antes, recuerda traer tu vaso para rellenarlo.</p>}
+            {typeof bar.queue === 'number' && (
+              <p className="flex items-center gap-3 rounded-[calc(var(--r)*0.7)] px-5 py-4 text-lg" style={{ background: theme.card }}>
+                <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0" fill="none" stroke={theme.accent} strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="12" cy="13" r="8" />
+                  <path d="M12 9v4l2.5 2.5M9.5 2.5h5" />
+                </svg>
+                <span>
+                  {bar.queue > 0 ? (
+                    <>
+                      Espera aproximada ahora: <strong className="whitespace-nowrap">~{formatWait(waitIn(bar, bar.queue))}</strong> <span className="opacity-75">({bar.queue} {bar.queue === 1 ? 'pedido' : 'pedidos'} antes)</span>
+                    </>
+                  ) : (
+                    <>
+                      Sin fila: tu pedido sale en <strong className="whitespace-nowrap">~{formatWait(waitIn(bar, 0))}</strong>
+                    </>
+                  )}
+                </span>
+              </p>
+            )}
             <div className="space-y-9">{menu(true)}</div>
             {bar.menu.length === 0 && <p className="text-lg opacity-70">El menú todavía no está listo. Pregunta en la barra.</p>}
 
@@ -551,6 +600,17 @@ export default function OrderPage() {
               <p className="mt-3 text-sm font-semibold uppercase tracking-[0.2em] opacity-70">Tu número</p>
               <p className="text-6xl leading-none" style={headingStyle}>#{placed.number}</p>
               <p className="mt-4 text-xl font-semibold">{placed.items}</p>
+              {(() => {
+                const ahead = states[placed.id]?.ahead ?? placed.ahead;
+                if (ahead === null || ahead === undefined) return null;
+                const min = waitIn(barById(placed.barId), ahead);
+                return (
+                  <p className="mt-3 rounded-[calc(var(--r)*0.7)] px-4 py-3 text-lg" style={{ background: theme.card }}>
+                    Espera aproximada: <strong className="whitespace-nowrap">~{formatWait(min)}</strong>
+                    <span className="block text-base opacity-80">Listo como a las {readyAt(min)}</span>
+                  </p>
+                );
+              })()}
               <p className="mt-3 text-lg opacity-85">Ya está en {placed.bar}. Te avisamos aquí y por WhatsApp cuando esté listo. <strong>No necesitas pedir otra vez.</strong></p>
               {placed.refill && <p className="mt-3 rounded-[calc(var(--r)*0.7)] px-4 py-3 text-lg font-medium" style={{ background: theme.card }}>🥤 Recuerda traer tu vaso para rellenarlo.</p>}
               <button type="button" autoFocus onClick={showMyOrders} className="mt-6 min-h-[56px] w-full rounded-[var(--rb)] px-6 text-lg font-semibold" style={{ background: theme.accent, color: theme.accentInk }}>
